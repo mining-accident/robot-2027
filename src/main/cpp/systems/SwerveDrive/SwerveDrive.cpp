@@ -46,11 +46,11 @@ void SwerveDrive::handleStateTransition() {
 
             // internal transitions and guards
             if (AtPoseSetpoint() && AtHeadingSetpoint() && !m_persistVel) {
-                // Queue pose hold if persist vel is false (L Manik)
+                // Queue pose hold if persist vel is false
                 queueSystemState(SwerveDriveStates::POSE_HOLD);
 
             } else if (AtPoseSetpoint() && AtHeadingSetpoint() && m_persistVel) {
-                // Queue idle if persist vel is true (L Manik x 2, he gives "cough drops" to children)
+                // Queue idle if persist vel is true
                 queueSystemState(SwerveDriveStates::IDLE);
             }
 
