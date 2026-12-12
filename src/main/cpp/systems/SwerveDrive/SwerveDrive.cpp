@@ -191,6 +191,10 @@ void SwerveDrive::applyStates(Robot::Mode mode) {
                 
                 break;
 
+            case SwerveDriveStates::ORBIT_POSE:
+                // TODO: add orbit pose implementation
+
+                break;
             case SwerveDriveStates::POSE_HOLD:
                 // entry behavior, reset controllers when first entering state
                 if (m_firstStep) {
@@ -278,6 +282,11 @@ void SwerveDrive::applyStates(Robot::Mode mode) {
         // Set modules states
         IO.SetModuleStates(states);
     }
+}
+
+// Logging
+void SwerveDrive::logSubsystem() {
+    // TODO: define system logging
 }
 
 // Teleop Drive requests
@@ -424,7 +433,7 @@ frc::ChassisSpeeds SwerveDrive::OrbitPoseDesiredVel() {
     frc::Translation2d P1C = frc::Translation2d{m_startPose.X() - m_centerPose.X(), m_startPose.Y() - m_centerPose.Y()};
     frc::Translation2d P2C = frc::Translation2d{m_endPose.X() - m_centerPose.X(), m_endPose.Y() - m_centerPose.Y()};
     frc::Translation2d PRC = frc::Translation2d{GetPose2d().X() - m_centerPose.X(), GetPose2d().X() - m_centerPose.Y()};
-    frc::Translation2d P2R = frc::Translation2d{m_endPose.X() - GetPose2d().X(), m_endPose.Y() - GetPose2d().X()};
+    //frc::Translation2d P2R = frc::Translation2d{m_endPose.X() - GetPose2d().X(), m_endPose.Y() - GetPose2d().X()};
 
     // Normalize start and end angle to [-pi, pi)
     double startAngle = NormalizeAngle(m_startPose.Rotation().Radians().value());
@@ -461,7 +470,7 @@ frc::ChassisSpeeds SwerveDrive::OrbitPoseDesiredVel() {
 }
 
 // Check if robot is within tolerance of drive to pose setpoint
-bool SwerveDrive::AtPoseSetpoint(units::meter_t posTol = -1_m) {
+bool SwerveDrive::AtPoseSetpoint(units::meter_t posTol) {
     units::meter_t positionError = frc::Translation2d{m_endPose.X() - GetPose2d().X(), m_endPose.Y() - GetPose2d().Y()}.Norm();
 
     if (posTol < 0_m) {
@@ -473,7 +482,7 @@ bool SwerveDrive::AtPoseSetpoint(units::meter_t posTol = -1_m) {
 }
 
 // Check if robot is within tolerance of heading setpoint
-bool SwerveDrive::AtHeadingSetpoint(units::radian_t rotTol = -1_rad) {
+bool SwerveDrive::AtHeadingSetpoint(units::radian_t rotTol) {
     double endAngle = NormalizeAngle(m_endPose.Rotation().Radians().value());
     double currentHeading = NormalizeAngle(GetPose2d().Rotation().Radians().value());
     double headingError = std::abs(endAngle - currentHeading);

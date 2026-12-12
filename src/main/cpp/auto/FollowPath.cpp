@@ -1,66 +1,66 @@
-#include "auto/FollowPath.h"
+// #include "auto/FollowPath.h"
 
-#include "Constants.h"
-#include "systems/SwerveDrive.h"
-#include <iostream>
+// #include "Constants.h"
+// #include "systems/SwerveDrive.h"
+// #include <iostream>
 
-FollowPath::FollowPath(std::vector<frc::Pose2d> points, bool resetPose, bool persist, bool slow)
-  : m_points{points}, m_resetPose{resetPose}, m_persist{persist}, m_slow{slow} {}
+// FollowPath::FollowPath(std::vector<frc::Pose2d> points, bool resetPose, bool persist, bool slow)
+//   : m_points{points}, m_resetPose{resetPose}, m_persist{persist}, m_slow{slow} {}
 
-void FollowPath::Start(double t) {
-  if (m_resetPose && m_points.size() > 0) {
-    SwerveDrive::GetInstance().ResetPose(m_points[0]);
-  }
+// void FollowPath::Start(double t) {
+//   if (m_resetPose && m_points.size() > 0) {
+//     SwerveDrive::GetInstance().ResetPose(m_points[0]);
+//   }
 
-  if (m_points.size() > 1) {
-    m_pointIndex++;
-  }
+//   if (m_points.size() > 1) {
+//     m_pointIndex++;
+//   }
 
-  m_started = true;
+//   m_started = true;
 
-  SwerveDrive::GetInstance().DisableRamp();
-}
+//   SwerveDrive::GetInstance().DisableRamp();
+// }
 
-void FollowPath::Update(double t) {
-  if (AtPoint() && m_pointIndex < m_points.size() - 1) {
-    m_pointIndex++;
-    for (int i = 0; i < 3; i++) {
-      m_controllers[i].Reset();
-    }
-  }
+// void FollowPath::Update(double t) {
+//   if (AtPoint() && m_pointIndex < m_points.size() - 1) {
+//     m_pointIndex++;
+//     for (int i = 0; i < 3; i++) {
+//       m_controllers[i].Reset();
+//     }
+//   }
 
-  auto robotPose = SwerveDrive::GetInstance().GetPose2d();
+//   auto robotPose = SwerveDrive::GetInstance().GetPose2d();
   
-  auto vx = (m_slow ? Constants::kSlowMode : 1) * std::clamp(m_controllers[0].Update(robotPose.Translation().X().value(), m_points[m_pointIndex].Translation().X().value()), 
-    -Constants::kPathFollowingMaxV, Constants::kPathFollowingMaxV);
+//   auto vx = (m_slow ? Constants::kSlowMode : 1) * std::clamp(m_controllers[0].Update(robotPose.Translation().X().value(), m_points[m_pointIndex].Translation().X().value()), 
+//     -Constants::kPathFollowingMaxV, Constants::kPathFollowingMaxV);
 
-  auto vy = (m_slow ? Constants::kSlowMode : 1) * std::clamp(m_controllers[1].Update(robotPose.Translation().Y().value(), m_points[m_pointIndex].Translation().Y().value()), 
-    -Constants::kPathFollowingMaxV, Constants::kPathFollowingMaxV);
+//   auto vy = (m_slow ? Constants::kSlowMode : 1) * std::clamp(m_controllers[1].Update(robotPose.Translation().Y().value(), m_points[m_pointIndex].Translation().Y().value()), 
+//     -Constants::kPathFollowingMaxV, Constants::kPathFollowingMaxV);
     
-  double angleSetpoint = m_points[m_pointIndex].Rotation().Radians().value();
+//   double angleSetpoint = m_points[m_pointIndex].Rotation().Radians().value();
   
-  double currentAngle = robotPose.Rotation().Radians().value();
-  double angleError = angleSetpoint - currentAngle;
-  if (angleError > M_PI) {
-    angleSetpoint -= 2 * M_PI;
-  }
+//   double currentAngle = robotPose.Rotation().Radians().value();
+//   double angleError = angleSetpoint - currentAngle;
+//   if (angleError > M_PI) {
+//     angleSetpoint -= 2 * M_PI;
+//   }
 
-  auto w = std::clamp(m_controllers[2].Update(currentAngle, angleSetpoint), 
-    -Constants::kPathFollowingMaxW, Constants::kPathFollowingMaxW);
+//   auto w = std::clamp(m_controllers[2].Update(currentAngle, angleSetpoint), 
+//     -Constants::kPathFollowingMaxW, Constants::kPathFollowingMaxW);
 
-  SwerveDrive::GetInstance().DriveVelocity(vx, vy, w);
-}
+//   SwerveDrive::GetInstance().DriveVelocity(vx, vy, w);
+// }
 
-void FollowPath::Stop() {
-  SwerveDrive::GetInstance().DriveVelocity(0, 0, 0);
-  SwerveDrive::GetInstance().EnableRamp();
-}
+// void FollowPath::Stop() {
+//   SwerveDrive::GetInstance().DriveVelocity(0, 0, 0);
+//   SwerveDrive::GetInstance().EnableRamp();
+// }
 
-bool FollowPath::IsDone() const {
-  return m_started && !m_persist && AtPoint() && SwerveDrive::GetInstance().VelocityMagnitude() < Constants::kPathFollowingVelocityTolerance;
-}
+// bool FollowPath::IsDone() const {
+//   return m_started && !m_persist && AtPoint() && SwerveDrive::GetInstance().VelocityMagnitude() < Constants::kPathFollowingVelocityTolerance;
+// }
 
-bool FollowPath::AtPoint() const {
-  return SwerveDrive::GetInstance().GetPose2d().Translation().Distance(m_points[m_pointIndex].Translation()).value() < Constants::kPathFollowingTolerance && 
-        (SwerveDrive::GetInstance().GetPose2d().Rotation().Degrees().value() - m_points[m_pointIndex].Rotation().Degrees().value()) < Constants::kPathFollowingAngleTolerance;
-}
+// bool FollowPath::AtPoint() const {
+//   return SwerveDrive::GetInstance().GetPose2d().Translation().Distance(m_points[m_pointIndex].Translation()).value() < Constants::kPathFollowingTolerance && 
+//         (SwerveDrive::GetInstance().GetPose2d().Rotation().Degrees().value() - m_points[m_pointIndex].Rotation().Degrees().value()) < Constants::kPathFollowingAngleTolerance;
+// }

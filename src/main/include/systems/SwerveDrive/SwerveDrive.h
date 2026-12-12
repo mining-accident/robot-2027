@@ -84,11 +84,11 @@ public:
     frc::ChassisSpeeds LimitVelandAccel(frc::ChassisSpeeds desiredSpeeds);
 
 private:
-    // The pose estimator keeps track of the robot's position on the field.
-    frc::SwerveDrivePoseEstimator<4> m_poseEstimator;
-
     // The kinematics class is what we use to convert between global velocities and wheel velocities.
     frc::SwerveDriveKinematics<4> m_kinematics;
+
+    // The pose estimator keeps track of the robot's position on the field.
+    frc::SwerveDrivePoseEstimator<4> m_poseEstimator;
 
     // Timers
     frc::Timer* holdHeadingTimer;
