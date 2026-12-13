@@ -1,10 +1,10 @@
 #include "systems/SwerveDrive/SwerveDriveIO.h"
 
-SwerveDriveIO::SwerveDriveIO() : 
-    m_gyro{Constants::kPigeonCanId},
-    m_steeringMotors{{Constants::kFlSteeringMotorId}, {Constants::kFrSteeringMotorId}, {Constants::kBlSteeringMotorId}, {Constants::kBrSteeringMotorId}},
-    m_driveMotors{{Constants::kFlDriveMotorId}, {Constants::kFrDriveMotorId}, {Constants::kBlDriveMotorId}, {Constants::kBrDriveMotorId}},
-    m_encoders{{Constants::kFlEncoderId}, {Constants::kFrEncoderId}, {Constants::kBlEncoderId}, {Constants::kBrEncoderId}}
+SwerveDriveIO::SwerveDriveIO(int gyroID, int flsteerID, int frsteerID, int blsteerID, int brsteerID, int fldriveID, int frdriveID, int bldriveID, int brdriveID, int flencID, int frencID, int blencID, int brencID) : 
+    m_gyro{gyroID},
+    m_steeringMotors{flsteerID, frsteerID, blsteerID, brsteerID},
+    m_driveMotors{fldriveID, frdriveID, bldriveID, brdriveID},
+    m_encoders{flencID, frencID, blencID, brencID}
 
 {
     // Drive motor config

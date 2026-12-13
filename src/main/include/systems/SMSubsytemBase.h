@@ -28,21 +28,21 @@ public:
     }
 
     // update: called periodically by the robot code, calls state handlers, logs current state, updates m_lastState
-    void update() {
-        handleStateTransition();
-        applyStates();
+    void update(Robot::Mode mode, double t) {
+        handleStateTransition(mode, t);
+        applyStates(mode, t);
 
         // Log values
-        logSubsystem();
+        logSubsystem(mode, t);
 
         // Store Last subsystem state
         m_lastState = m_currentState;
         m_lastDesiredState = m_desiredState;
     }
 
-    virtual void handleStateTransition() = 0;
-    virtual void applyStates(Robot::Mode mode) = 0;
-    virtual void logSubsystem() = 0;
+    virtual void handleStateTransition(Robot::Mode mode, double t) = 0;
+    virtual void applyStates(Robot::Mode mode, double t) = 0;
+    virtual void logSubsystem(Robot::Mode mode, double t) = 0;
 
 protected:
     // Internal state variables

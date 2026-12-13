@@ -3,13 +3,17 @@
 // Constructor
 SwerveDrive::SwerveDrive() : 
     m_kinematics{m_fl, m_fr, m_bl, m_br},
-    m_poseEstimator{m_kinematics, IO.GetGyroRotation2d(), IO.GetModulePositions(), frc::Pose2d{}} 
+    IO{Constants::kPigeonCanId, 
+        Constants::kFlSteeringMotorId, Constants::kFrSteeringMotorId, Constants::kBlSteeringMotorId, Constants::kBrSteeringMotorId, 
+        Constants::kFlDriveMotorId, Constants::kFrDriveMotorId, Constants::kBlDriveMotorId, Constants::kBrDriveMotorId, 
+        Constants::kFlEncoderId, Constants::kFrEncoderId, Constants::kBlEncoderId, Constants::kBrEncoderId},
+    m_poseEstimator{m_kinematics, IO.GetGyroRotation2d(), IO.GetModulePositions(), frc::Pose2d{}} // PROBLEM????
 {
     // TO DO, Finish Constructor
 }
 
 // State transition handler
-void SwerveDrive::handleStateTransition() {
+void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
     switch (m_currentState) {
         case SwerveDriveStates::TELEOP:
             // request transitions and guards
@@ -157,7 +161,7 @@ void SwerveDrive::handleStateTransition() {
 }
 
 // Apply States
-void SwerveDrive::applyStates(Robot::Mode mode) {
+void SwerveDrive::applyStates(Robot::Mode mode, double t) {
     // Update the estimation of where the robot thinks it is on the field
     m_poseEstimator.Update(IO.GetGyroRotation2d(), IO.GetModulePositions());
     frc::ChassisSpeeds desiredSpeeds = frc::ChassisSpeeds{};
@@ -285,7 +289,7 @@ void SwerveDrive::applyStates(Robot::Mode mode) {
 }
 
 // Logging
-void SwerveDrive::logSubsystem() {
+void SwerveDrive::logSubsystem(Robot::Mode mode, double t) {
     // TODO: define system logging
 }
 

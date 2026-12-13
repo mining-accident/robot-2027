@@ -14,7 +14,7 @@ using namespace ctre::phoenix6;
 class SwerveDriveIO {
 public:
     // Constructor
-    SwerveDriveIO();
+    SwerveDriveIO(int gyroID, int flsteerID, int frsteerID, int blsteerID, int brsteerID, int fldriveID, int frdriveID, int bldriveID, int brdriveID, int flencID, int frencID, int blencID, int brencID);
 
     // Setters
     void SetModuleStates(wpi::array<frc::SwerveModuleState, 4> states); // Default open loop control

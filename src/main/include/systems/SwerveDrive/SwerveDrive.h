@@ -28,9 +28,9 @@ public:
     }
 
     // Periodic functions
-    void handleStateTransition() override;
-    void applyStates(Robot::Mode mode) override;
-    void logSubsystem() override;
+    void handleStateTransition(Robot::Mode mode, double t) override;
+    void applyStates(Robot::Mode mode, double t) override;
+    void logSubsystem(Robot::Mode mode, double t) override;
 
     // Velocity and acceleration limit setters
     void SetMaxVel(units::meters_per_second_t maxVel);
@@ -84,8 +84,17 @@ public:
     frc::ChassisSpeeds LimitVelandAccel(frc::ChassisSpeeds desiredSpeeds);
 
 private:
+    // Module positions
+    frc::Translation2d m_fl = frc::Translation2d{Constants::kWheelBaseLength / 2, Constants::kWheelBaseWidth / 2};
+    frc::Translation2d m_fr = frc::Translation2d{Constants::kWheelBaseLength / 2, -Constants::kWheelBaseWidth / 2};
+    frc::Translation2d m_bl = frc::Translation2d{-Constants::kWheelBaseLength / 2, Constants::kWheelBaseWidth / 2};
+    frc::Translation2d m_br = frc::Translation2d{-Constants::kWheelBaseLength / 2, -Constants::kWheelBaseWidth / 2};
+
     // The kinematics class is what we use to convert between global velocities and wheel velocities.
     frc::SwerveDriveKinematics<4> m_kinematics;
+
+    // IO
+    SwerveDriveIO IO;
 
     // The pose estimator keeps track of the robot's position on the field.
     frc::SwerveDrivePoseEstimator<4> m_poseEstimator;
@@ -93,15 +102,6 @@ private:
     // Timers
     frc::Timer* holdHeadingTimer;
     frc::Timer* brakeTimer;
-
-    // Module positions
-    frc::Translation2d m_fl = frc::Translation2d{Constants::kWheelBaseLength / 2, Constants::kWheelBaseWidth / 2};
-    frc::Translation2d m_fr = frc::Translation2d{Constants::kWheelBaseLength / 2, -Constants::kWheelBaseWidth / 2};
-    frc::Translation2d m_bl = frc::Translation2d{-Constants::kWheelBaseLength / 2, Constants::kWheelBaseWidth / 2};
-    frc::Translation2d m_br = frc::Translation2d{-Constants::kWheelBaseLength / 2, -Constants::kWheelBaseWidth / 2};
-
-    // IO
-    SwerveDriveIO IO;
 
     // These are the target velocities that are set using DriveVelocity()
     // Vx is forward in % output, Vy is left in % output, and W is the rotational velocity in % output

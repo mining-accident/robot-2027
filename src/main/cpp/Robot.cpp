@@ -3,14 +3,18 @@
 // the WPILib BSD license file in the root directory of this project.
 
 #include "Robot.h"
+#include "systems/SwerveDrive/SwerveDrive.h"
 
 #include <frc/smartdashboard/SmartDashboard.h>
 #include <wpi/print.h>
 
 Robot::Robot() {
-  m_chooser.SetDefaultOption(kAutoNameDefault, kAutoNameDefault);
-  m_chooser.AddOption(kAutoNameCustom, kAutoNameCustom);
-  frc::SmartDashboard::PutData("Auto Modes", &m_chooser);
+	m_chooser.SetDefaultOption(kAutoNameDefault, kAutoNameDefault);
+	m_chooser.AddOption(kAutoNameCustom, kAutoNameCustom);
+	frc::SmartDashboard::PutData("Auto Modes", &m_chooser);
+
+	// Call subsystem getinstance to call constructors
+	SwerveDrive::GetInstance();
 }
 
 /**
