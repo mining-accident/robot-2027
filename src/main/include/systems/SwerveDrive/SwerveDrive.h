@@ -15,6 +15,7 @@
 #include "Constants.h"
 #include "systems/SMSubsytemBase.h"
 #include "systems/SwerveDrive/SwerveDriveIO.h"
+#include "frc/Timer.h"
 
 // SwerveDrive states
 enum SwerveDriveStates {IDLE, TELEOP, WHEEL_LOCK, DRIVE_TO_POSE, ORBIT_POSE, X_HOLD, X_HEAD_HOLD, Y_HOLD, Y_HEAD_HOLD, HEAD_HOLD, POSE_HOLD};
@@ -81,7 +82,6 @@ public:
 
     // Utility functions
     double NormalizeAngle(double angle);
-    frc::ChassisSpeeds LimitVelandAccel(frc::ChassisSpeeds desiredSpeeds);
 
 private:
     // Module positions
@@ -98,10 +98,6 @@ private:
 
     // The pose estimator keeps track of the robot's position on the field.
     frc::SwerveDrivePoseEstimator<4> m_poseEstimator;
-
-    // Timers
-    frc::Timer* holdHeadingTimer;
-    frc::Timer* brakeTimer;
 
     // These are the target velocities that are set using DriveVelocity()
     // Vx is forward in % output, Vy is left in % output, and W is the rotational velocity in % output
@@ -135,6 +131,8 @@ private:
     bool m_atPositionSetpoint;
 
     frc::Pose2d m_holdPose;
+    frc::Timer holdHeadingTimer;
+    //frc::Timer brakeTimer;
 
     // Singleton private constructor
     SwerveDrive();

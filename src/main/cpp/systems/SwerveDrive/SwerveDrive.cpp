@@ -1,4 +1,5 @@
 #include <systems/SwerveDrive/SwerveDrive.h>
+#include <iostream>
 
 // Constructor
 SwerveDrive::SwerveDrive() : 
@@ -7,26 +8,38 @@ SwerveDrive::SwerveDrive() :
         Constants::kFlSteeringMotorId, Constants::kFrSteeringMotorId, Constants::kBlSteeringMotorId, Constants::kBrSteeringMotorId, 
         Constants::kFlDriveMotorId, Constants::kFrDriveMotorId, Constants::kBlDriveMotorId, Constants::kBrDriveMotorId, 
         Constants::kFlEncoderId, Constants::kFrEncoderId, Constants::kBlEncoderId, Constants::kBrEncoderId},
-    m_poseEstimator{m_kinematics, IO.GetGyroRotation2d(), IO.GetModulePositions(), frc::Pose2d{}} // PROBLEM????
+    m_poseEstimator{m_kinematics, IO.GetGyroRotation2d(), IO.GetModulePositions(), frc::Pose2d{}},
+    m_maxVel{Constants::kDriveMaxVel},
+    m_maxAccel{Constants::kDriveMaxAccel},
+    m_maxAngVel{Constants::kDriveMaxAngVel},
+    m_maxAngAccel{Constants::kDriveMaxAngAccel}
 {
-    // TO DO, Finish Constructor
+    //TODO: finish constructor
 }
 
 // State transition handler
 void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
+    // Start hold heading timer
+    if (!holdHeadingTimer.IsRunning()) {
+        holdHeadingTimer.Start();
+    }
+
+    double m_w_mag = std::abs(m_w.value());
+
     switch (m_currentState) {
         case SwerveDriveStates::TELEOP:
             // request transitions and guards
             if (m_newDesiredState) {
                 queueSystemState(m_desiredState);
+                break;
             }
 
-            // Internal transition
-            if (m_w == 0_rad_per_s && holdHeadingTimer->Get() > 350_ms) {
+            //Internal transition
+            if (m_w_mag <= 0.1 && holdHeadingTimer.Get() > 350_ms) {
                 queueSystemState(SwerveDriveStates::HEAD_HOLD);
 
-            } else if (m_w != 0_rad_per_s) {
-                holdHeadingTimer->Reset();
+            } else if (m_w_mag > 0.1) {
+                holdHeadingTimer.Reset();
 
             } else {
                 m_holdPose = frc::Pose2d{GetPose2d()};
@@ -46,6 +59,7 @@ void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
             // request transitions and guards
             if (m_newDesiredState) {
                 queueSystemState(m_desiredState);
+                break;
             }
 
             // internal transitions and guards
@@ -64,6 +78,13 @@ void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
             // request transitions and guards
             if (m_newDesiredState) {
                 queueSystemState(m_desiredState);
+                break;
+            }
+
+            // internal transitions and guards
+            if (AtPoseSetpoint() && AtHeadingSetpoint()) {
+                // Queue IDLE if at setpoint
+                queueSystemState(SwerveDriveStates::IDLE);
             }
 
             break;
@@ -80,10 +101,12 @@ void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
             // request transitions and guards
             if (m_newDesiredState) {
                 queueSystemState(m_desiredState);
+                break;
             }
 
             // internal transition
-            if (m_w != 0_rad_per_s && m_desiredState != SwerveDriveStates::HEAD_HOLD) {
+            if (m_w_mag > 0.1 && m_desiredState == SwerveDriveStates::TELEOP) {
+                holdHeadingTimer.Reset();
                 queueSystemState(SwerveDriveStates::TELEOP);
             }
 
@@ -93,14 +116,16 @@ void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
             // request transitions and guards
             if (m_newDesiredState) {
                 queueSystemState(m_desiredState);
+                break;
             }
 
             // internal transition
-            if (m_w == 0_rad_per_s && holdHeadingTimer->Get() > 350_ms) {
+            
+            if (m_w_mag <= 0.1 && holdHeadingTimer.Get() > 350_ms) {
                 queueSystemState(SwerveDriveStates::X_HEAD_HOLD);
 
-            } else if (m_w != 0_rad_per_s) {
-                holdHeadingTimer->Reset();
+            } else if (m_w_mag > 0.1) {
+                holdHeadingTimer.Reset();
 
             } else {
                 m_holdPose = frc::Pose2d{GetPose2d()};
@@ -112,12 +137,13 @@ void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
             // request transitions and guards
             if (m_newDesiredState) {
                 queueSystemState(m_desiredState);
+                break;
             }
 
             // internal transition
-            if (m_w != 0_rad_per_s) {
-                holdHeadingTimer->Reset();
-                queueSystemState(SwerveDriveStates::TELEOP);
+            if (m_w_mag > 0.1 && m_desiredState == SwerveDriveStates::X_HOLD) {
+                holdHeadingTimer.Reset();
+                queueSystemState(SwerveDriveStates::X_HOLD);
             }
 
             break;
@@ -126,14 +152,15 @@ void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
             // request transitions and guards
             if (m_newDesiredState) {
                 queueSystemState(m_desiredState);
+                break;
             }
 
             // internal transition
-            if (m_w == 0_rad_per_s && holdHeadingTimer->Get() > 350_ms) {
+            if (m_w_mag <= 0.1 && holdHeadingTimer.Get() > 350_ms) {
                 queueSystemState(SwerveDriveStates::Y_HEAD_HOLD);
 
-            } else if (m_w != 0_rad_per_s) {
-                holdHeadingTimer->Reset();
+            } else if (m_w_mag > 0.1) {
+                holdHeadingTimer.Reset();
 
             } else {
                 m_holdPose = frc::Pose2d{GetPose2d()};
@@ -145,19 +172,32 @@ void SwerveDrive::handleStateTransition(Robot::Mode mode, double t) {
             // request transitions and guards
             if (m_newDesiredState) {
                 queueSystemState(m_desiredState);
+                break;
             }
 
             // internal transition
-            if (m_w != 0_rad_per_s) {
-                holdHeadingTimer->Reset();
-                queueSystemState(SwerveDriveStates::TELEOP);
+            if (m_w_mag > 0.1 && m_desiredState == SwerveDriveStates::Y_HOLD) {
+                holdHeadingTimer.Reset();
+                queueSystemState(SwerveDriveStates::Y_HOLD);
             }
 
             break;
 
         case SwerveDriveStates::IDLE:
+            // request transitions and guards
+            if (m_newDesiredState) {
+                queueSystemState(m_desiredState);
+            }
+
+            break;
+
+        default:
+            // Default to IDLE
+            queueSystemState(SwerveDriveStates::IDLE);
             break;
     }
+
+    std::cout << m_currentState << std::endl;
 }
 
 // Apply States
@@ -166,6 +206,9 @@ void SwerveDrive::applyStates(Robot::Mode mode, double t) {
     m_poseEstimator.Update(IO.GetGyroRotation2d(), IO.GetModulePositions());
     frc::ChassisSpeeds desiredSpeeds = frc::ChassisSpeeds{};
 
+    desiredSpeeds = frc::ChassisSpeeds{m_vx, m_vy, m_w};
+    //std::cout << "vx:" << desiredSpeeds.vx.value() << " vy:" << desiredSpeeds.vy.value() << " omega:" << desiredSpeeds.omega.value() << std::endl;
+
     double currentHeading = NormalizeAngle(GetPose2d().Rotation().Radians().value());
     double holdAngle = NormalizeAngle(m_holdPose.Rotation().Radians().value());
 
@@ -173,13 +216,11 @@ void SwerveDrive::applyStates(Robot::Mode mode, double t) {
     if (mode == Robot::kAuto || mode == Robot::kTeleop) {
         switch (m_currentState) {
             case SwerveDriveStates::TELEOP:
-                // populate desired speeds
-                desiredSpeeds = frc::ChassisSpeeds{m_vx, m_vy, m_w};
-
+                // No change in desired speeds
                 break;
 
             case SwerveDriveStates::WHEEL_LOCK:
-
+                // TODO: add wheel lock logic
                 break;
 
             case SwerveDriveStates::DRIVE_TO_POSE:
@@ -199,6 +240,7 @@ void SwerveDrive::applyStates(Robot::Mode mode, double t) {
                 // TODO: add orbit pose implementation
 
                 break;
+
             case SwerveDriveStates::POSE_HOLD:
                 // entry behavior, reset controllers when first entering state
                 if (m_firstStep) {
@@ -275,7 +317,45 @@ void SwerveDrive::applyStates(Robot::Mode mode, double t) {
         }
 
         // Limit velocity and acceleration
-        desiredSpeeds = LimitVelandAccel(desiredSpeeds);
+        if (m_maxVel > 0_mps && m_maxAngVel > 0_rad_per_s) {
+            units::meters_per_second_t desiredVel = units::meters_per_second_t{std::hypot(desiredSpeeds.vx.value(), desiredSpeeds.vy.value())};
+
+            // Clamp linear velocity
+            if (desiredVel > m_maxVel) {
+                double scaleFactor = m_maxVel / desiredVel;
+                desiredSpeeds = frc::ChassisSpeeds{desiredSpeeds.vx * scaleFactor, desiredSpeeds.vy * scaleFactor, desiredSpeeds.omega};
+            }
+
+            // Clamp angular velocity
+            desiredSpeeds.omega = units::radians_per_second_t{std::clamp(desiredSpeeds.omega.value(), -m_maxAngVel.value(), m_maxAngVel.value())};
+        }
+
+        // Limit acceleration
+        if (m_maxAccel > 0_mps_sq && m_maxAngAccel > 0_rad_per_s_sq) {
+            units::meters_per_second_t xVelDiff = desiredSpeeds.vx - m_lastSpeeds.vx;
+            units::meters_per_second_t yVelDiff = desiredSpeeds.vy - m_lastSpeeds.vy;
+
+            // Find atainable acceleration
+            units::meters_per_second_squared_t desiredAccel = units::meters_per_second_t{std::hypot(xVelDiff.value(), yVelDiff.value())} / Constants::kDt;
+            units::meters_per_second_squared_t obtainableAccel = units::meters_per_second_squared_t{std::clamp(desiredAccel.value(), 0.0, m_maxAccel.value())};
+            double accelAngle = std::atan2(yVelDiff.value(), xVelDiff.value());
+
+            // Find atainable angular acceleration
+            units::radians_per_second_squared_t desiredAngAccel = (desiredSpeeds.omega - m_lastSpeeds.omega) / Constants::kDt;
+            units::radians_per_second_squared_t obtainableAngAccel = units::radians_per_second_squared_t{std::clamp(desiredAngAccel.value(), -m_maxAngAccel.value(), m_maxAngAccel.value())};
+
+            // calculate final desired speed
+            xVelDiff = std::cos(accelAngle) * obtainableAccel * Constants::kDt;
+            yVelDiff = std::sin(accelAngle) * obtainableAccel * Constants::kDt;
+            units::radians_per_second_t omegaVelDiff = obtainableAngAccel * Constants::kDt;
+
+            desiredSpeeds = frc::ChassisSpeeds{m_lastSpeeds.vx + xVelDiff, m_lastSpeeds.vy + yVelDiff, m_lastSpeeds.omega + omegaVelDiff};
+        }
+
+        // store last speed command
+        m_lastSpeeds = desiredSpeeds;
+
+        std::cout << "vx:" << desiredSpeeds.vx.value() << " vy:" << desiredSpeeds.vy.value() << " omega:" << desiredSpeeds.omega.value() << std::endl;
 
         // Use the WPILib kinematics class to determine the individual wheel angles and velocities.
         auto states = m_kinematics.ToSwerveModuleStates(frc::ChassisSpeeds::FromFieldRelativeSpeeds(desiredSpeeds, GetPose2d().Rotation()));
@@ -306,7 +386,6 @@ void SwerveDrive::TeleopHoldXRequest(double vx, double vy, double omega, frc::Po
     SetHoldPose(holdPose);
     m_vy = vy * m_maxVel;
     m_w = omega * m_maxAngVel;
-
 }
 
 void SwerveDrive::TeleopHoldYRequest(double vx, double vy, double omega, frc::Pose2d holdPose) {
@@ -314,7 +393,6 @@ void SwerveDrive::TeleopHoldYRequest(double vx, double vy, double omega, frc::Po
     SetHoldPose(holdPose);
     m_vx = vx * m_maxVel;
     m_w = omega * m_maxAngVel;
-
 }
 
 void SwerveDrive::TeleopHoldHeadRequest(double vx, double vy, double omega, frc::Pose2d holdPose) {
@@ -322,7 +400,6 @@ void SwerveDrive::TeleopHoldHeadRequest(double vx, double vy, double omega, frc:
     SetHoldPose(holdPose);
     m_vx = vx * m_maxVel;
     m_vy = vy * m_maxVel;
-
 }
 
 // //Drive to pose request
@@ -504,53 +581,12 @@ frc::Pose2d SwerveDrive::GetPose2d() {
     return m_poseEstimator.GetEstimatedPosition();
 }
 
-// Velocity and acceleration limiting
-frc::ChassisSpeeds SwerveDrive::LimitVelandAccel(frc::ChassisSpeeds desiredSpeeds) {
-    // Limit velocity
-    if (m_maxVel > 0_mps && m_maxAngVel > 0_rad_per_s) {
-        units::meters_per_second_t desiredVel = units::meters_per_second_t{std::hypot(desiredSpeeds.vx.value(), desiredSpeeds.vy.value())};
-
-        // Clamp linear velocity
-        if (desiredVel > m_maxVel) {
-            double scaleFactor = m_maxVel / desiredVel;
-            desiredSpeeds = frc::ChassisSpeeds{desiredSpeeds.vx * scaleFactor, desiredSpeeds.vy * scaleFactor, desiredSpeeds.omega};
-        }
-
-        // Clamp angular velocity
-        desiredSpeeds.omega = units::radians_per_second_t{std::clamp(desiredSpeeds.omega.value(), -m_maxAngVel.value(), m_maxAngVel.value())};
-    }
-
-    // Limit acceleration
-    if (m_maxAccel > 0_mps_sq && m_maxAngAccel > 0_rad_per_s_sq) {
-        units::meters_per_second_t xVelDiff = desiredSpeeds.vx - m_lastSpeeds.vx;
-        units::meters_per_second_t yVelDiff = desiredSpeeds.vy - m_lastSpeeds.vy;
-
-        // Find atainable acceleration
-        units::meters_per_second_squared_t desiredAccel = units::meters_per_second_t{std::hypot(xVelDiff.value(), yVelDiff.value())} / Constants::kDt;
-        units::meters_per_second_squared_t obtainableAccel = units::meters_per_second_squared_t{std::clamp(desiredAccel.value(), 0.0, m_maxAccel.value())};
-        double accelAngle = std::atan2(xVelDiff.value(), yVelDiff.value());
-
-        // Find atainable angular acceleration
-        units::radians_per_second_squared_t desiredAngAccel = (desiredSpeeds.omega - m_lastSpeeds.omega) / Constants::kDt;
-        units::radians_per_second_squared_t obtainableAngAccel = units::radians_per_second_squared_t{std::clamp(desiredAngAccel.value(), -m_maxAngAccel.value(), m_maxAngAccel.value())};
-
-        // calculate final desired speed
-        xVelDiff = std::cos(accelAngle) * obtainableAccel * Constants::kDt;
-        yVelDiff = std::sin(accelAngle) * obtainableAccel * Constants::kDt;
-        units::radians_per_second_t omegaVelDiff = obtainableAngAccel * Constants::kDt;
-
-        desiredSpeeds = frc::ChassisSpeeds{m_lastSpeeds.vx + xVelDiff, m_lastSpeeds.vx + yVelDiff, m_lastSpeeds.omega + omegaVelDiff};
-    }
-
-    // store last speed command
-    m_lastSpeeds = desiredSpeeds;
-
-    // Return limited desired speeds
-    return desiredSpeeds;
-}
-
 // Normalize angle between -pi and pi
 double SwerveDrive::NormalizeAngle(double angle) {
     angle = std::fmod(std::abs(angle), 2 * M_PI);
     return angle > M_PI ? angle - 2 * M_PI : angle;
+}
+
+void SwerveDrive::ResetPose(frc::Pose2d pose) {
+    m_poseEstimator.ResetPose(pose);
 }
