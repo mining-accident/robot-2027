@@ -335,12 +335,32 @@ void SwerveDrive::applyStates(Robot::Mode mode, double t) {
             units::meters_per_second_t xVelDiff = desiredSpeeds.vx - m_lastSpeeds.vx;
             units::meters_per_second_t yVelDiff = desiredSpeeds.vy - m_lastSpeeds.vy;
 
-            // Find atainable acceleration
+            // Find desired acceleration angle and magnitude
             units::meters_per_second_squared_t desiredAccel = units::meters_per_second_t{std::hypot(xVelDiff.value(), yVelDiff.value())} / Constants::kDt;
-            units::meters_per_second_squared_t obtainableAccel = units::meters_per_second_squared_t{std::clamp(desiredAccel.value(), 0.0, m_maxAccel.value())};
             double accelAngle = std::atan2(yVelDiff.value(), xVelDiff.value());
+            double accelAngleRelative = accelAngle - GetPose2d().Rotation().Radians().value();
 
-            // Find atainable angular acceleration
+            // Angle dependent acceleration limit
+            double majorAxis = 9.8 * Constants::kWheelBaseLength.value() / (2 * m_robotCG.Z().value()); // Major semi-axis, m/s^2
+            double minorAxis = 9.8 * Constants::kWheelBaseWidth.value() / (2 * m_robotCG.Z().value()); // Minor semi-axis, m/s^2
+            double xOffset = 9.8 * m_robotCG.X().value() / m_robotCG.Z().value(); // Robot cg x offset, m/s^2
+            double yOffset = 9.8 * m_robotCG.Y().value() / m_robotCG.Z().value(); // Robot cg y offset, m/s^2
+
+            double A = std::pow(minorAxis, 2) * xOffset * std::cos(accelAngleRelative) + std::pow(majorAxis, 2) * yOffset * std::sin(accelAngleRelative);
+            double B = majorAxis * minorAxis * std::pow(std::pow(majorAxis * std::sin(accelAngleRelative), 2) + std::pow(minorAxis * std::cos(accelAngleRelative), 2) - std::pow(xOffset * std::sin(accelAngleRelative) - yOffset * std::cos(accelAngleRelative), 2), 0.5);
+            double C = std::pow(minorAxis * std::cos(accelAngleRelative), 2) + std::pow(majorAxis * std::sin(accelAngleRelative), 2);
+
+            units::meters_per_second_squared_t maxDesiredAccel = units::meters_per_second_squared_t{(A + B)/C};
+
+            // Select minimum
+            if (maxDesiredAccel > m_maxAccel) {
+                maxDesiredAccel = m_maxAccel;
+            }
+
+            // Limit acceleration magnitude
+            units::meters_per_second_squared_t obtainableAccel = units::meters_per_second_squared_t{std::clamp(desiredAccel.value(), 0.0, maxDesiredAccel.value())};
+
+            // Limit angular acceleration
             units::radians_per_second_squared_t desiredAngAccel = (desiredSpeeds.omega - m_lastSpeeds.omega) / Constants::kDt;
             units::radians_per_second_squared_t obtainableAngAccel = units::radians_per_second_squared_t{std::clamp(desiredAngAccel.value(), -m_maxAngAccel.value(), m_maxAngAccel.value())};
 
@@ -355,7 +375,7 @@ void SwerveDrive::applyStates(Robot::Mode mode, double t) {
         // store last speed command
         m_lastSpeeds = desiredSpeeds;
 
-        std::cout << "vx:" << desiredSpeeds.vx.value() << " vy:" << desiredSpeeds.vy.value() << " omega:" << desiredSpeeds.omega.value() << std::endl;
+        //std::cout << "vx:" << desiredSpeeds.vx.value() << " vy:" << desiredSpeeds.vy.value() << " omega:" << desiredSpeeds.omega.value() << std::endl;
 
         // Use the WPILib kinematics class to determine the individual wheel angles and velocities.
         auto states = m_kinematics.ToSwerveModuleStates(frc::ChassisSpeeds::FromFieldRelativeSpeeds(desiredSpeeds, GetPose2d().Rotation()));
@@ -428,6 +448,11 @@ void SwerveDrive::SetMaxAngAccel(units::radians_per_second_squared_t maxAngAccel
     m_maxAngAccel = maxAngAccel;
 }
 
+// Robot CG setter
+void SwerveDrive::SetRobotCG(frc::Translation3d cgLoaction) {
+    m_robotCG = cgLoaction;
+}
+
 // Pose setters
 void SwerveDrive::SetStartPose(frc::Pose2d startPose) {
     m_startPose = startPose;
@@ -491,7 +516,7 @@ frc::ChassisSpeeds SwerveDrive::DriveToPoseDesiredVel() {
 
     // Set tangent velocity command to maxVel for non persistVelCommand paths
     if (!decelCommand) {
-      tanVelCommand = units::meters_per_second_t{std::copysign(m_maxVel.value(), tanVelCommand.value())};
+        tanVelCommand = units::meters_per_second_t{std::copysign(m_maxVel.value(), tanVelCommand.value())};
     }
 
     // Project path velocity to field coordinate system

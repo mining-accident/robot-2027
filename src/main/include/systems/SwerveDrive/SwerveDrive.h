@@ -39,6 +39,9 @@ public:
     void SetMaxAccel(units::meters_per_second_squared_t maxAccel);
     void SetMaxAngAccel(units::radians_per_second_squared_t maxAngAccel);
 
+    // Robot CG setter
+    void SetRobotCG(frc::Translation3d cgLocation);
+
     // Pose setters
     void SetStartPose(frc::Pose2d startPose);
     void SetEndPose(frc::Pose2d endPose);
@@ -89,6 +92,9 @@ private:
     frc::Translation2d m_fr = frc::Translation2d{Constants::kWheelBaseLength / 2, -Constants::kWheelBaseWidth / 2};
     frc::Translation2d m_bl = frc::Translation2d{-Constants::kWheelBaseLength / 2, Constants::kWheelBaseWidth / 2};
     frc::Translation2d m_br = frc::Translation2d{-Constants::kWheelBaseLength / 2, -Constants::kWheelBaseWidth / 2};
+
+    // Robot CG position
+    frc::Translation3d m_robotCG = frc::Translation3d{0_m, 0_m, 0_m};
 
     // The kinematics class is what we use to convert between global velocities and wheel velocities.
     frc::SwerveDriveKinematics<4> m_kinematics;
