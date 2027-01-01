@@ -343,8 +343,8 @@ void SwerveDrive::applyStates(Robot::Mode mode, double t) {
             // Angle dependent acceleration limit
             double majorAxis = 9.8 * Constants::kWheelBaseLength.value() / (2 * m_robotCG.Z().value()); // Major semi-axis, m/s^2
             double minorAxis = 9.8 * Constants::kWheelBaseWidth.value() / (2 * m_robotCG.Z().value()); // Minor semi-axis, m/s^2
-            double xOffset = 9.8 * m_robotCG.X().value() / m_robotCG.Z().value(); // Robot cg x offset, m/s^2
-            double yOffset = 9.8 * m_robotCG.Y().value() / m_robotCG.Z().value(); // Robot cg y offset, m/s^2
+            double xOffset = -9.8 * m_robotCG.X().value() / m_robotCG.Z().value(); // Robot cg x offset, m/s^2
+            double yOffset = -9.8 * m_robotCG.Y().value() / m_robotCG.Z().value(); // Robot cg y offset, m/s^2
 
             double A = std::pow(minorAxis, 2) * xOffset * std::cos(accelAngleRelative) + std::pow(majorAxis, 2) * yOffset * std::sin(accelAngleRelative);
             double B = majorAxis * minorAxis * std::pow(std::pow(majorAxis * std::sin(accelAngleRelative), 2) + std::pow(minorAxis * std::cos(accelAngleRelative), 2) - std::pow(xOffset * std::sin(accelAngleRelative) - yOffset * std::cos(accelAngleRelative), 2), 0.5);

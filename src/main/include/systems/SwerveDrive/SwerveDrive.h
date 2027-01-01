@@ -94,7 +94,7 @@ private:
     frc::Translation2d m_br = frc::Translation2d{-Constants::kWheelBaseLength / 2, -Constants::kWheelBaseWidth / 2};
 
     // Robot CG position
-    frc::Translation3d m_robotCG = frc::Translation3d{0_m, 0_m, 0_m};
+    frc::Translation3d m_robotCG = frc::Translation3d{0_m, 0_m, 0.3_m};
 
     // The kinematics class is what we use to convert between global velocities and wheel velocities.
     frc::SwerveDriveKinematics<4> m_kinematics;
@@ -112,9 +112,9 @@ private:
 
     // Drivetrain velocity and acceleration Limits
     units::meters_per_second_t m_maxVel;
-    units::radians_per_second_t m_maxAngVel;
-
     units::meters_per_second_squared_t m_maxAccel;
+
+    units::radians_per_second_t m_maxAngVel;
     units::radians_per_second_squared_t m_maxAngAccel;
 
     frc::ChassisSpeeds m_lastSpeeds;
