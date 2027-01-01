@@ -28,11 +28,6 @@ public:
         return instance;
     }
 
-    // Periodic functions
-    void handleStateTransition(Robot::Mode mode, double t) override;
-    void applyStates(Robot::Mode mode, double t) override;
-    void logSubsystem(Robot::Mode mode, double t) override;
-
     // Velocity and acceleration limit setters
     void SetMaxVel(units::meters_per_second_t maxVel);
     void SetMaxAngVel(units::radians_per_second_t maxAngVel);
@@ -71,8 +66,6 @@ public:
         units::radian_t angleThreshold, 
         bool persistVelCommand);
 
-    frc::ChassisSpeeds DriveToPoseDesiredVel();
-    frc::ChassisSpeeds OrbitPoseDesiredVel();
     bool AtPoseSetpoint(units::meter_t posTol = -1_m);
     bool AtHeadingSetpoint(units::radian_t rotTol = -1_rad);
     bool PathComplete();
@@ -83,10 +76,17 @@ public:
     void ResetPose(frc::Pose2d pose);
     void VisionUpdate(frc::Pose2d pose, units::second_t timestamp);
 
-    // Utility functions
+private:
+    // Periodic functions
+    void handleStateTransition(Robot::Mode mode, double t) override;
+    void applyStates(Robot::Mode mode, double t) override;
+    void logSubsystem(Robot::Mode mode, double t) override;
+
+    // Helper functions
+    frc::ChassisSpeeds DriveToPoseDesiredVel();
+    frc::ChassisSpeeds OrbitPoseDesiredVel();
     double NormalizeAngle(double angle);
 
-private:
     // Module positions
     frc::Translation2d m_fl = frc::Translation2d{Constants::kWheelBaseLength / 2, Constants::kWheelBaseWidth / 2};
     frc::Translation2d m_fr = frc::Translation2d{Constants::kWheelBaseLength / 2, -Constants::kWheelBaseWidth / 2};

@@ -4,19 +4,6 @@
 
 template <typename SystemStates> class SMSubSystemBase {
 public:
-    // setDesiredState: Sets m_desiredState to be evaluated by the state transition handler
-    void setDesiredState(SystemStates state) {
-        // Update desiredState to state and set newDesiredState to true if desiredState is null or not equal to state
-        if (m_desiredState != state) {
-            m_desiredState = state;
-            m_newDesiredState = true;
-
-        // Set firstStep to false
-        } else {
-            m_newDesiredState = false;
-        }
-    }
-
     // getSystemState: returns current system state
     SystemStates getSystemState() {
         return m_currentState;
@@ -40,11 +27,12 @@ public:
         m_lastDesiredState = m_desiredState;
     }
 
+protected:
+    // Periodic functions
     virtual void handleStateTransition(Robot::Mode mode, double t) = 0;
     virtual void applyStates(Robot::Mode mode, double t) = 0;
     virtual void logSubsystem(Robot::Mode mode, double t) = 0;
 
-protected:
     // Internal state variables
     bool m_firstStep;
     bool m_newDesiredState;
@@ -52,6 +40,19 @@ protected:
     SystemStates m_lastState;
     SystemStates m_desiredState;
     SystemStates m_lastDesiredState;
+
+    // setDesiredState: Sets m_desiredState to be evaluated by the state transition handler
+    void setDesiredState(SystemStates state) {
+        // Update desiredState to state and set newDesiredState to true if desiredState is null or not equal to state
+        if (m_desiredState != state) {
+            m_desiredState = state;
+            m_newDesiredState = true;
+
+        // Set firstStep to false
+        } else {
+            m_newDesiredState = false;
+        }
+    }
 
     // queueSystemState: queues system state, sets m_firstStep true if not equal to current state
     void queueSystemState(SystemStates nextState) {
